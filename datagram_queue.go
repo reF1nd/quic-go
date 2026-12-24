@@ -119,12 +119,16 @@ func (h *datagramQueue) Receive(ctx context.Context) ([]byte, error) {
 			h.rcvMx.Unlock()
 			return data, nil
 		}
+		select {
+		case <-h.closed:
+			h.rcvMx.Unlock()
+			return nil, h.closeErr
+		default:
+		}
 		h.rcvMx.Unlock()
 		select {
 		case <-h.rcvd:
-			continue
 		case <-h.closed:
-			return nil, h.closeErr
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		}
